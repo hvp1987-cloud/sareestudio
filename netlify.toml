@@ -1,0 +1,4 @@
+[[redirects]]
+  from = "/analyse"
+  to = "/.netlify/functions/analyse"
+  status = 200

@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Saree Video Prompt Studio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --gold:#C9933A;--gold-l:#E8B96A;--gold-d:#9A6B1E;
+  --red:#B8362A;--red-l:#D4584A;
+  --bg:#0c0804;--s1:#141008;--s2:#1c1610;
+  --border:rgba(201,147,58,0.15);--border-bright:rgba(201,147,58,0.35);
+  --text:#F0E8DC;--text-dim:rgba(240,232,220,0.55);--text-dimmer:rgba(240,232,220,0.28);
+  --green:#4CAF50;
+  --radius:12px;--radius-sm:8px;
+}
+html,body{min-height:100vh;background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif}
+body::before{
+  content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:
+    radial-gradient(ellipse 80% 50% at 20% 0%,rgba(201,147,58,0.06) 0%,transparent 60%),
+    radial-gradient(ellipse 60% 40% at 80% 100%,rgba(184,54,42,0.06) 0%,transparent 60%);
+}
+.app{position:relative;z-index:1;min-height:100vh;display:flex;flex-direction:column}
+
+/* HEADER */
+header{
+  padding:1.5rem 1.5rem 1.25rem;
+  border-bottom:0.5px solid var(--border);
+  background:linear-gradient(180deg,rgba(20,16,8,0.95),transparent);
+  position:relative;
+}
+header::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:1.5px;
+  background:linear-gradient(90deg,transparent 0%,var(--gold-d) 20%,var(--gold) 50%,var(--red) 80%,transparent 100%);
+}
+.logo{display:flex;align-items:center;gap:12px}
+.logo-mark{
+  width:40px;height:40px;border-radius:10px;flex-shrink:0;
+  background:linear-gradient(135deg,var(--gold-d),var(--gold),var(--red));
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:0 4px 16px rgba(201,147,58,0.25);
+}
+.logo-mark svg{width:20px;height:20px}
+.logo h1{font-family:'Cormorant Garamond',serif;font-size:20px;font-weight:600;letter-spacing:.2px}
+.logo p{font-size:11px;color:var(--text-dim);margin-top:2px;font-weight:300;letter-spacing:.3px}
+
+/* MAIN */
+main{flex:1;padding:1.25rem;max-width:640px;margin:0 auto;width:100%;display:flex;flex-direction:column;gap:1rem}
+
+/* CARDS */
+.card{
+  background:var(--s1);border:0.5px solid var(--border);
+  border-radius:var(--radius);overflow:hidden;
+  animation:fadeUp .4s ease both;
+}
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.card:nth-child(2){animation-delay:.08s}
+.card:nth-child(3){animation-delay:.16s}
+.card:nth-child(4){animation-delay:.24s}
+
+.card-header{
+  padding:.875rem 1.25rem;border-bottom:0.5px solid var(--border);
+  display:flex;align-items:center;gap:10px;
+  background:linear-gradient(90deg,rgba(201,147,58,0.04),transparent);
+}
+.step-badge{
+  font-size:9.5px;font-weight:500;letter-spacing:.8px;text-transform:uppercase;
+  padding:3px 9px;border-radius:20px;
+  background:linear-gradient(135deg,rgba(201,147,58,.2),rgba(184,54,42,.15));
+  border:0.5px solid rgba(201,147,58,.3);color:var(--gold-l);
+}
+.card-title{font-size:12px;font-weight:500;text-transform:uppercase;letter-spacing:.7px}
+.card-sub{margin-left:auto;font-size:11px;color:var(--text-dimmer)}
+.card-body{padding:1.25rem}
+
+/* UPLOAD */
+.upload-zone{
+  border:1.5px dashed rgba(201,147,58,.28);border-radius:var(--radius-sm);
+  padding:2.5rem 1rem;text-align:center;cursor:pointer;
+  transition:all .25s;background:rgba(201,147,58,.03);
+}
+.upload-zone:hover,.upload-zone.drag{border-color:var(--gold);background:rgba(201,147,58,.07)}
+.upload-zone.has-image{padding:.5rem;border-style:solid;border-color:rgba(201,147,58,.4)}
+.up-icon{
+  width:56px;height:56px;border-radius:14px;margin:0 auto 12px;
+  background:rgba(201,147,58,.1);display:flex;align-items:center;justify-content:center;
+}
+.up-icon svg{width:26px;height:26px}
+.up-title{font-size:14px;color:var(--text);font-weight:500}
+.up-sub{font-size:12px;color:var(--text-dim);margin-top:5px;line-height:1.5}
+#file-input{display:none}
+#preview-img{width:100%;max-height:260px;object-fit:cover;border-radius:8px;display:none}
+
+/* STATUS BAR */
+.status-bar{
+  display:none;margin-top:10px;
+  background:var(--s2);border:0.5px solid var(--border);
+  border-radius:var(--radius-sm);padding:10px 14px;
+  align-items:center;gap:10px;
+}
+.status-bar.show{display:flex}
+.s-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.s-dot.loading{background:var(--gold);animation:blink 1s infinite}
+.s-dot.ok{background:var(--green)}
+.s-dot.err{background:var(--red-l)}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.25}}
+.s-text{font-size:12px;color:var(--text-dim);flex:1;line-height:1.5}
+
+/* DESC BOX */
+.desc-wrap{margin-top:12px;display:none}
+.field-label{font-size:10px;font-weight:500;text-transform:uppercase;letter-spacing:.8px;color:var(--gold);margin-bottom:6px}
+textarea.desc{
+  width:100%;min-height:88px;resize:vertical;
+  font-family:'DM Sans',sans-serif;font-size:12.5px;line-height:1.75;
+  padding:10px 12px;border-radius:var(--radius-sm);
+  border:0.5px solid var(--border);background:var(--s2);color:var(--text);
+}
+textarea.desc:focus{outline:none;border-color:var(--gold-d)}
+
+/* FORM FIELDS */
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.field{display:flex;flex-direction:column;gap:5px}
+.field label{font-size:11px;color:var(--text-dim)}
+.field select{
+  font-size:12.5px;padding:8px 10px;border-radius:var(--radius-sm);
+  border:0.5px solid var(--border);background:var(--s2);color:var(--text);
+  font-family:'DM Sans',sans-serif;appearance:none;cursor:pointer;transition:border-color .2s;
+}
+.field select:focus{outline:none;border-color:var(--gold-d)}
+
+.section-divider{
+  font-size:10px;font-weight:500;text-transform:uppercase;letter-spacing:.9px;color:var(--gold-d);
+  display:flex;align-items:center;gap:8px;margin:14px 0 10px;
+}
+.section-divider::after{content:'';flex:1;height:.5px;background:var(--border)}
+
+/* CHIPS */
+.tool-row{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.chip{
+  font-size:11.5px;padding:5px 13px;border-radius:20px;
+  border:0.5px solid var(--border);cursor:pointer;
+  color:var(--text-dim);background:var(--s2);
+  font-family:'DM Sans',sans-serif;transition:all .18s;
+}
+.chip:hover{border-color:var(--gold-d);color:var(--text)}
+.chip.on{
+  background:linear-gradient(135deg,rgba(201,147,58,.18),rgba(184,54,42,.12));
+  border-color:var(--gold);color:var(--gold-l);font-weight:500;
+}
+
+/* GENERATE BTN */
+.gen-btn{
+  width:100%;padding:15px;border:none;border-radius:var(--radius-sm);
+  font-family:'Cormorant Garamond',serif;font-size:18px;font-weight:600;
+  color:#fff;cursor:pointer;letter-spacing:.4px;
+  background:linear-gradient(135deg,var(--gold-d) 0%,var(--gold) 40%,var(--red) 100%);
+  box-shadow:0 4px 20px rgba(201,147,58,.2);
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  transition:opacity .2s,transform .1s,box-shadow .2s;position:relative;overflow:hidden;
+}
+.gen-btn::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(255,255,255,.1),transparent)}
+.gen-btn:hover{box-shadow:0 6px 28px rgba(201,147,58,.35);opacity:.95}
+.gen-btn:active{transform:scale(.98)}
+.gen-btn:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
+.spinner{
+  width:16px;height:16px;border:2px solid rgba(255,255,255,.3);
+  border-top-color:#fff;border-radius:50%;
+  animation:spin .7s linear infinite;display:none;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* OUTPUT */
+.output-card{display:none;background:var(--s1);border:0.5px solid var(--border-bright);border-radius:var(--radius);overflow:hidden}
+.output-card.show{display:block}
+.tabs{display:flex;border-bottom:0.5px solid var(--border);padding:0 1rem;gap:2px;overflow-x:auto}
+.tabs::-webkit-scrollbar{display:none}
+.tab{
+  font-size:11.5px;font-weight:500;padding:10px 12px;cursor:pointer;
+  color:var(--text-dimmer);border-bottom:2px solid transparent;
+  white-space:nowrap;transition:all .15s;margin-bottom:-.5px;
+}
+.tab:hover{color:var(--text-dim)}
+.tab.on{color:var(--gold-l);border-bottom-color:var(--gold)}
+.tab-body{padding:1.25rem;display:none}
+.tab-body.on{display:block}
+.p-label{font-size:10px;font-weight:500;text-transform:uppercase;letter-spacing:.8px;color:var(--gold);margin-bottom:8px}
+.p-box{
+  background:var(--s2);border:0.5px solid var(--border);border-radius:var(--radius-sm);
+  font-size:12.5px;line-height:1.8;color:var(--text);
+  position:relative;padding:38px 12px 12px;
+}
+.copy-btn{
+  position:absolute;top:8px;right:8px;
+  font-size:10.5px;padding:3px 12px;
+  background:var(--gold);color:#fff;border:none;border-radius:20px;
+  cursor:pointer;font-family:'DM Sans',sans-serif;font-weight:500;transition:background .2s;
+}
+.copy-btn:hover{background:var(--gold-d)}
+.tip{
+  background:rgba(201,147,58,.06);border:0.5px solid rgba(201,147,58,.2);
+  border-radius:var(--radius-sm);padding:10px 12px;
+  font-size:12px;color:var(--text-dim);line-height:1.65;margin-top:10px;
+}
+.tip b{color:var(--gold-l)}
+.wf-step{display:flex;gap:12px;margin-bottom:12px;align-items:flex-start}
+.wf-num{
+  width:24px;height:24px;border-radius:50%;flex-shrink:0;
+  background:linear-gradient(135deg,var(--gold-d),var(--red));
+  color:#fff;font-size:11px;font-weight:600;
+  display:flex;align-items:center;justify-content:center;
+}
+.wf-text{font-size:12.5px;line-height:1.65}
+.wf-text span{color:var(--text-dim);font-size:11.5px;display:block;margin-top:2px}
+
+footer{
+  text-align:center;padding:1.5rem;
+  font-size:11px;color:var(--text-dimmer);
+  border-top:0.5px solid var(--border);
+}
+footer span{color:var(--gold-d)}
+
+@media(max-width:400px){
+  .grid2{grid-template-columns:1fr}
+  .logo h1{font-size:17px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+<header>
+  <div class="logo">
+    <div class="logo-mark">
+      <svg viewBox="0 0 24 24" fill="none">
+        <path d="M12 3C7 3 3 7.5 3 12s4 9 9 9 9-4 9-9-4-9-9-9z" stroke="#fff" stroke-width="1.2"/>
+        <path d="M8.5 12c0-1.9 1.6-3.5 3.5-3.5s3.5 1.6 3.5 3.5-1.6 3.5-3.5 3.5" stroke="#fff" stroke-width="1.2" stroke-linecap="round"/>
+        <circle cx="12" cy="12" r="1.5" fill="#fff"/>
+      </svg>
+    </div>
+    <div>
+      <h1>Saree Video Prompt Studio</h1>
+      <p>Upload your saree · AI reads it · Get video prompts instantly</p>
+    </div>
+  </div>
+</header>
+
+<main>
+
+  <!-- STEP 1: UPLOAD -->
+  <div class="card">
+    <div class="card-header">
+      <div class="step-badge">Step 1</div>
+      <div class="card-title">Upload Saree Image</div>
+      <div class="card-sub">AI reads the design</div>
+    </div>
+    <div class="card-body">
+      <div class="upload-zone" id="upload-zone"
+        onclick="document.getElementById('file-input').click()"
+        ondragover="event.preventDefault();this.classList.add('drag')"
+        ondragleave="this.classList.remove('drag')"
+        ondrop="handleDrop(event)">
+        <div class="up-icon" id="up-icon">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path d="M12 4v13M7 9l5-5 5 5" stroke="#C9933A" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M4 19h16" stroke="#C9933A" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div class="up-title" id="up-title">Click or drag your saree photo here</div>
+        <div class="up-sub" id="up-sub">JPG or PNG · AI instantly reads colours, patterns &amp; weave<br>No account needed — just upload and go</div>
+        <img id="preview-img" alt="Saree preview">
+      </div>
+      <input type="file" id="file-input" accept="image/jpeg,image/png,image/webp" onchange="handleFile(this.files[0])">
+
+      <div class="status-bar" id="status-bar">
+        <div class="s-dot loading" id="s-dot"></div>
+        <div class="s-text" id="s-text">Reading your saree with AI...</div>
+      </div>
+
+      <div class="desc-wrap" id="desc-wrap">
+        <div class="field-label">AI description of your saree (you can edit if needed)</div>
+        <textarea class="desc" id="desc-box" rows="4" placeholder="Description will appear here automatically after upload..."></textarea>
+      </div>
+    </div>
+  </div>
+
+  <!-- STEP 2: MODEL + SCENE -->
+  <div class="card">
+    <div class="card-header">
+      <div class="step-badge">Step 2</div>
+      <div class="card-title">Choose Model & Scene</div>
+    </div>
+    <div class="card-body">
+
+      <div class="section-divider">Model appearance</div>
+      <div class="grid2">
+        <div class="field"><label>Skin tone</label>
+          <select id="skin">
+            <option value="warm wheatish">Warm wheatish</option>
+            <option value="deep dusky brown">Deep dusky</option>
+            <option value="light golden">Light golden</option>
+            <option value="medium brown">Medium brown</option>
+            <option value="rich dark ebony">Dark ebony</option>
+          </select>
+        </div>
+        <div class="field"><label>Hair style</label>
+          <select id="hair">
+            <option value="long straight black hair in a classic bun">Classic bun</option>
+            <option value="thick black wavy hair left open and flowing">Wavy open</option>
+            <option value="neatly oiled braid adorned with white jasmine strings">Jasmine braid</option>
+            <option value="soft curly black hair half-tied with a floral pin">Half-up floral</option>
+          </select>
+        </div>
+        <div class="field"><label>Age</label>
+          <select id="age">
+            <option value="young Indian woman in her mid-20s">Mid-20s</option>
+            <option value="graceful Indian woman in her early 30s">Early 30s</option>
+            <option value="mature elegant Indian woman in her 40s">40s</option>
+          </select>
+        </div>
+        <div class="field"><label>Build</label>
+          <select id="build">
+            <option value="graceful slim figure">Slim graceful</option>
+            <option value="healthy average build">Average healthy</option>
+            <option value="full-figured curvy frame">Full-figured</option>
+            <option value="petite frame">Petite</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="section-divider">Scene & setting</div>
+      <div class="grid2">
+        <div class="field"><label>Location</label>
+          <select id="street">
+            <option value="a narrow old bazaar lane in Jaipur with colourful shop fronts, hanging marigold garlands and warm lanterns">Jaipur bazaar</option>
+            <option value="the ancient stone ghats of Varanasi with glowing oil diyas and the Ganga river shimmering in the background">Varanasi ghats</option>
+            <option value="a South Indian temple street lined with carved gopuram pillars and fresh flower vendors on both sides">South Indian temple street</option>
+            <option value="a vibrant Kolkata para with terracotta buildings, mustard-yellow walls and green shuttered windows">Kolkata para</option>
+            <option value="a Rajasthani haveli courtyard with iconic blue-painted walls, ornate arched doorways and terracotta pots">Rajasthani haveli</option>
+            <option value="a busy Mumbai chawl street with old colonial buildings, drying laundry and warm string lights overhead">Mumbai chawl</option>
+          </select>
+        </div>
+        <div class="field"><label>Lighting</label>
+          <select id="light">
+            <option value="golden hour warm sunlight at dusk, long dramatic shadows, rich amber and orange tones">Golden hour dusk</option>
+            <option value="soft hazy morning light with a warm golden mist rolling through the street">Morning haze</option>
+            <option value="blue-hour twilight with glowing warm street lamps and deep cool shadows">Blue-hour twilight</option>
+            <option value="festive evening lit by hundreds of diyas and warm golden string fairy lights">Festival diya evening</option>
+            <option value="bright natural midday Indian sunlight with vivid colours and sharp shadows">Midday natural</option>
+          </select>
+        </div>
+        <div class="field"><label>Model action</label>
+          <select id="action">
+            <option value="walking gracefully forward with the saree pallu flowing naturally in a gentle breeze">Walking, pallu flowing</option>
+            <option value="performing a slow elegant twirl to fully showcase the saree drape and pallu spread">Twirling showcase</option>
+            <option value="pausing mid-walk and glancing gently back at camera with a warm smile">Glancing back</option>
+            <option value="browsing a flower stall, lifting fresh marigolds, saree fully visible">At flower stall</option>
+            <option value="lighting a diya at a small street-side temple shrine, face softly lit by flame">Lighting diya</option>
+          </select>
+        </div>
+        <div class="field"><label>Camera</label>
+          <select id="camera">
+            <option value="slow cinematic dolly tracking shot following the model from behind then gracefully orbiting to front">Dolly follow + orbit</option>
+            <option value="slow push-in starting at full body and gradually closing in to reveal saree fabric detail">Push-in to fabric</option>
+            <option value="smooth steady side-tracking shot showing the full saree silhouette in motion">Side tracking</option>
+            <option value="low-angle upward shot as the model walks confidently toward the camera">Low-angle upward</option>
+          </select>
+        </div>
+        <div class="field"><label>Draping style</label>
+          <select id="drape">
+            <option value="elegant Nivi drape with neatly pressed pleats at front and pallu thrown gracefully over left shoulder">Nivi (South Indian)</option>
+            <option value="Bengali style with the pallu delicately draped over the head and wrapped around to the front">Bengali</option>
+            <option value="Gujarati seedha pallu with the pallu draped over the right shoulder and pinned to the front">Gujarati seedha pallu</option>
+            <option value="Maharashtrian Nauvari style, tucked and secured at the back, showing both legs">Nauvari</option>
+          </select>
+        </div>
+        <div class="field"><label>Jewellery</label>
+          <select id="jewel">
+            <option value="heavy traditional gold temple jewellery — long jhumka earrings, layered gold necklace, gold bangles and ornate maang tikka">Temple gold</option>
+            <option value="minimal elegant gold — small stud earrings, a delicate thin gold chain and simple gold bangles">Minimal gold</option>
+            <option value="royal kundan polki set — large statement necklace, matching drop earrings and maang tikka">Kundan polki</option>
+            <option value="antique silver jewellery with oxidised dark finish — collar necklace, jhumkas and silver bangles">Antique silver</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- STEP 3: TOOL + GENERATE -->
+  <div class="card">
+    <div class="card-header">
+      <div class="step-badge">Step 3</div>
+      <div class="card-title">Choose Video Tool & Generate</div>
+    </div>
+    <div class="card-body">
+      <div class="tool-row">
+        <div class="chip on" onclick="pickTool(this,'Gemini Veo 3')">Gemini Veo 3</div>
+        <div class="chip" onclick="pickTool(this,'Kling AI')">Kling AI</div>
+        <div class="chip" onclick="pickTool(this,'Pika Labs')">Pika Labs</div>
+        <div class="chip" onclick="pickTool(this,'Runway Gen-3')">Runway Gen-3</div>
+        <div class="chip" onclick="pickTool(this,'Luma Dream Machine')">Luma Dream Machine</div>
+      </div>
+      <button class="gen-btn" id="gen-btn" onclick="generate()">
+        <div class="spinner" id="spinner"></div>
+        <span id="btn-label">Generate Video Prompts</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- OUTPUT -->
+  <div class="output-card" id="output-card">
+    <div class="tabs">
+      <div class="tab on" onclick="switchTab(0)">Main Prompt</div>
+      <div class="tab" onclick="switchTab(1)">Consistency Seed</div>
+      <div class="tab" onclick="switchTab(2)">Negative Prompt</div>
+      <div class="tab" onclick="switchTab(3)">Workflow</div>
+    </div>
+    <div class="tab-body on" id="tb0">
+      <div class="p-label">Paste this directly into your AI video tool</div>
+      <div class="p-box"><button class="copy-btn" onclick="cp(0)">Copy</button><span id="p0"></span></div>
+      <div class="tip" id="tip0"></div>
+    </div>
+    <div class="tab-body" id="tb1">
+      <div class="p-label">Model consistency seed — use at the START of every prompt</div>
+      <div class="p-box"><button class="copy-btn" onclick="cp(1)">Copy</button><span id="p1"></span></div>
+      <div class="tip"><b>Save this.</b> These exact words lock your model's face and body. Paste them at the start of every new video prompt in this campaign.</div>
+    </div>
+    <div class="tab-body" id="tb2">
+      <div class="p-label">Negative prompt — paste in the negative field</div>
+      <div class="p-box"><button class="copy-btn" onclick="cp(2)">Copy</button><span id="p2"></span></div>
+    </div>
+    <div class="tab-body" id="tb3">
+      <div id="wf-content"></div>
+    </div>
+  </div>
+
+</main>
+
+<footer>
+  Built for saree businesses · Powered by <span>Claude AI</span>
+</footer>
+</div>
+
+<script>
+let selectedTool = 'Gemini Veo 3';
+const prompts = ['','',''];
+
+function pickTool(el, t) {
+  document.querySelectorAll('.chip').forEach(c => c.classList.remove('on'));
+  el.classList.add('on');
+  selectedTool = t;
+}
+
+function handleDrop(e) {
+  e.preventDefault();
+  document.getElementById('upload-zone').classList.remove('drag');
+  const file = e.dataTransfer.files[0];
+  if (file && file.type.startsWith('image/')) handleFile(file);
+}
+
+function handleFile(file) {
+  if (!file) return;
+  const url = URL.createObjectURL(file);
+  const img = document.getElementById('preview-img');
+  img.src = url; img.style.display = 'block';
+  document.getElementById('upload-zone').classList.add('has-image');
+  document.getElementById('up-icon').style.display = 'none';
+  document.getElementById('up-title').style.display = 'none';
+  document.getElementById('up-sub').style.display = 'none';
+
+  showStatus('loading', 'Reading your saree with AI — analysing colours, patterns & weave...');
+
+  const reader = new FileReader();
+  reader.onload = async function(e) {
+    const base64 = e.target.result.split(',')[1];
+    const mediaType = file.type || 'image/jpeg';
+    await analyseImage(base64, mediaType);
+  };
+  reader.readAsDataURL(file);
+}
+
+async function analyseImage(base64, mediaType) {
+  try {
+    const res = await fetch('/analyse', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ base64, mediaType })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Server error');
+    document.getElementById('desc-box').value = data.description;
+    document.getElementById('desc-wrap').style.display = 'block';
+    showStatus('ok', '✓ Saree read successfully! Review the description below, then generate your prompts.');
+  } catch (err) {
+    document.getElementById('desc-wrap').style.display = 'block';
+    document.getElementById('desc-box').placeholder = 'Auto-analysis failed. You can type a description of your saree here manually.';
+    showStatus('err', 'Could not read the saree automatically. You can describe it manually in the box below.');
+    console.error(err);
+  }
+}
+
+function showStatus(type, msg) {
+  const bar = document.getElementById('status-bar');
+  bar.classList.add('show');
+  document.getElementById('s-dot').className = 's-dot ' + (type === 'loading' ? 'loading' : type === 'ok' ? 'ok' : 'err');
+  document.getElementById('s-text').textContent = msg;
+}
+
+function generate() {
+  const desc = document.getElementById('desc-box').value.trim();
+  if (!desc) { alert('Please upload a saree image first — AI will describe it automatically.'); return; }
+  const spin = document.getElementById('spinner');
+  const lbl = document.getElementById('btn-label');
+  const btn = document.getElementById('gen-btn');
+  spin.style.display = 'block'; lbl.textContent = 'Building prompts...'; btn.disabled = true;
+  setTimeout(() => {
+    buildPrompts(desc);
+    spin.style.display = 'none'; lbl.textContent = 'Regenerate Prompts'; btn.disabled = false;
+    const out = document.getElementById('output-card');
+    out.classList.add('show');
+    out.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, 300);
+}
+
+function buildPrompts(desc) {
+  const v = id => document.getElementById(id).value;
+  const seed = `A ${v('age')} Indian woman with ${v('skin')} complexion, ${v('build')}, ${v('hair')}, sharp South Asian facial features, defined jawline, expressive dark brown eyes, natural kajal-lined eyes, full lips, high cheekbones`;
+  prompts[0] = `${seed}, wearing a ${desc}, draped in ${v('drape')}. She is ${v('action')}. Setting: ${v('street')}. Lighting: ${v('light')}. Jewellery: ${v('jewel')}. Camera: ${v('camera')}. The saree fabric catches the light beautifully, revealing every detail of the weave, sheen and embroidery. The pallu moves naturally in a gentle breeze. Cinematic, photorealistic, 4K, shallow depth of field, warm rich colour grade, deeply authentic Indian cultural aesthetic. No text, no watermark.`;
+  prompts[1] = seed;
+  prompts[2] = `western features, blonde hair, blue eyes, pale caucasian skin, incorrect saree draping, saree slipping or misarranged, plain fabric where embroidery is described, wrong saree colour, missing zari work, cartoon, anime, illustration, CGI, plastic skin, blurry fabric texture, overexposed, underexposed, dark shadows on face, watermark, text on screen, multiple models in frame, modern western clothing visible, distorted limbs, missing hands, extra fingers, low resolution, grainy`;
+  document.getElementById('p0').textContent = prompts[0];
+  document.getElementById('p1').textContent = prompts[1];
+  document.getElementById('p2').textContent = prompts[2];
+  const tips = {
+    'Gemini Veo 3': '<b>Gemini Veo 3:</b> Go to aistudio.google.com → select Veo 3 → paste Main Prompt → generate. For multiple videos in the same campaign, always start with the Consistency Seed to keep the same model.',
+    'Kling AI': '<b>Kling AI:</b> klingai.com free tier gives ~66 credits/day. Generate a reference model image once in Ideogram AI (free) using the Consistency Seed, then upload it as the character reference every Kling session.',
+    'Pika Labs': '<b>Pika Labs:</b> pika.art free plan. Use Image-to-Video mode. Generate a model reference image in Ideogram AI using the Consistency Seed, upload it each session.',
+    'Runway Gen-3': '<b>Runway Gen-3:</b> runwayml.com free trial (125 credits). Use Image+Text to Video mode. Generate a reference model in Leonardo AI (free) using the Consistency Seed, upload to Runway each session.',
+    'Luma Dream Machine': '<b>Luma Dream Machine:</b> lumalabs.ai free plan (10 videos/month). Paste Main Prompt, then use Extend to lengthen clips. Generate a model reference image in Ideogram AI for session consistency.'
+  };
+  document.getElementById('tip0').innerHTML = tips[selectedTool] || '';
+  buildWorkflow();
+}
+
+function buildWorkflow() {
+  const steps = {
+    'Gemini Veo 3': [
+      ['Open aistudio.google.com and select Veo 3','Free with any Google account'],
+      ['Paste the Main Prompt into the text field','Include the full saree description — do not shorten it'],
+      ['Generate and download the MP4','Verify the saree fabric and colour match your original image'],
+      ['For the next video: paste the Consistency Seed first, then add new scene details','Use the exact same words every time to keep the same model'],
+      ['Edit final clips in CapCut (free)','Export 9:16 for Reels, 1:1 for feed posts. Add Indian background music']
+    ],
+    'Kling AI': [
+      ['Open klingai.com — free tier gives ~66 credits/day','Select Text-to-Video mode'],
+      ['Generate a model reference image in Ideogram AI (free) using the Consistency Seed','Download and save this image — you\'ll reuse it every session'],
+      ['In Kling: upload the reference image, then paste the Main Prompt','The reference image locks the face and body across all videos'],
+      ['Download and repeat with the same reference image for every campaign video','Never skip the reference image upload — it\'s your consistency key']
+    ],
+    'Pika Labs': [
+      ['Open pika.art and sign up for free','Free plan includes limited daily generations'],
+      ['Generate a model reference image in Ideogram AI using the Consistency Seed','Save this image permanently for the campaign'],
+      ['In Pika: use Image-to-Video mode → upload reference image → paste Main Prompt','Set aspect ratio to 9:16 for Instagram Reels'],
+      ['Always upload the same reference image for every video in the campaign','This is the model consistency lock for Pika']
+    ],
+    'Runway Gen-3': [
+      ['Open runwayml.com — free trial gives 125 credits','Use Image + Text to Video mode'],
+      ['Generate a model reference image in Leonardo AI (free) using the Consistency Seed','Download and save this reference image'],
+      ['Upload the reference image → paste the Main Prompt → set your camera motion','Runway preserves the model\'s face from the reference image'],
+      ['Export at 720p (free tier) and enhance in CapCut','Add slow-motion effects to showcase the saree fabric beautifully']
+    ],
+    'Luma Dream Machine': [
+      ['Open lumalabs.ai/dream-machine — free plan gives 10 videos/month','Plan your most important scenes carefully'],
+      ['Paste the Main Prompt into the text field and generate',''],
+      ['Use Luma\'s Extend feature to lengthen a clip into a full saree walk','Great for full-length reveal shots'],
+      ['Generate a model reference image in Ideogram AI and upload each session','This gives the most consistent model appearance in Luma']
+    ]
+  };
+  const list = steps[selectedTool] || steps['Gemini Veo 3'];
+  document.getElementById('wf-content').innerHTML = list.map((s, i) =>
+    `<div class="wf-step">
+      <div class="wf-num">${i+1}</div>
+      <div class="wf-text">
+        <b style="color:var(--gold-l)">${s[0]}</b>
+        ${s[1] ? `<span>${s[1]}</span>` : ''}
+      </div>
+    </div>`
+  ).join('');
+}
+
+function switchTab(i) {
+  document.querySelectorAll('.tab').forEach((t,j) => t.classList.toggle('on', j===i));
+  document.querySelectorAll('.tab-body').forEach((b,j) => b.classList.toggle('on', j===i));
+}
+
+function cp(i) {
+  navigator.clipboard.writeText(prompts[i]).then(() => {
+    const btns = document.querySelectorAll('.copy-btn');
+    if (btns[i]) { btns[i].textContent='Copied!'; setTimeout(()=>btns[i].textContent='Copy',2000); }
+  });
+}
+</script>
+</body>
+</html>
